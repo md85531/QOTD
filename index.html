@@ -127,7 +127,7 @@ footer { color: var(--muted); font-size: .82rem; }
     <div class="daynav">
       <button class="link" id="prev" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Previous day</button>
       <span class="progress" id="progress"></span>
-      <button class="link" id="today" type="button" hidden>Back to today<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+      <button class="link" id="next" type="button" hidden>Next day<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
     </div>
   </section>
 
@@ -194,22 +194,25 @@ function show(p, label) {
   syncFav(); $("status").textContent = "";
 }
 function showDay() {
+  pickedMode = false;
   const d = new Date(); d.setDate(d.getDate() + offset);
   const n = daysSinceStart(d);
   const p = promptFor(n);
   $("date").textContent = d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
   show(p, offset === 0 ? "Today" : offset === -1 ? "Yesterday" : `${-offset} days ago`);
   $("progress").textContent = `Day ${p.day} of ${PROMPTS.length}`;
-  $("today").hidden = offset === 0;
+  $("next").hidden = offset === 0; $("next").firstChild.textContent = "Next day"; // never past today
   $("prev").disabled = n <= 0; // nothing before Day 1
 }
+let pickedMode = false;
 function picked(p, label) {
+  pickedMode = true;
   show(p, label);
   $("progress").textContent = `Question #${p.day}`;
-  $("today").hidden = false;
+  $("next").hidden = false; $("next").firstChild.textContent = "Back to today";
 }
 $("prev").onclick = () => { offset--; showDay(); };
-$("today").onclick = () => { offset = 0; showDay(); };
+$("next").onclick = () => { if (pickedMode) { offset = 0; } else if (offset < 0) { offset++; } showDay(); };
 $("shuffle").onclick = () => {
   let p; do { p = PROMPTS[Math.floor(Math.random() * PROMPTS.length)]; } while (current && p.id === current.id);
   picked(p, "Random pick");
